@@ -31,6 +31,25 @@ jobs:
         env:
           STATIC_EXPORT: "true"
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      # Earlier export versions, published side by side at /v1/ and /v2/.
+      # They are checked out after the main build so its type check never sees them.
+      - uses: actions/checkout@v4
+        with:
+          ref: feature-data-export-v1
+          path: _versions/v1
+      - uses: actions/checkout@v4
+        with:
+          ref: feature-data-export-v2
+          path: _versions/v2
+      - name: Build v1 and v2
+        env:
+          STATIC_EXPORT: "true"
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          for v in v1 v2; do
+            (cd "_versions/$v" && npm ci && NEXT_PUBLIC_BASE_PATH="/$REPO/$v" npm run build)
+            cp -R "_versions/$v/out" "out/$v"
+          done
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

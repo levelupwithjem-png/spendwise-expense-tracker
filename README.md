@@ -62,3 +62,13 @@ To change the currency, edit `CURRENCY` and `LOCALE` in `src/lib/format.ts`.
 ## Deploying to GitHub Pages
 
 The workflow in `.github/workflows/deploy.yml` builds a static export (`STATIC_EXPORT=true`) and publishes it to GitHub Pages on every push to `main`. In the repository settings, Pages must use **GitHub Actions** as its source.
+
+The same publish also builds the earlier export versions so they can be compared side by side:
+
+| Path | Branch | Export feature |
+| --- | --- | --- |
+| `/` | `main` (v3) | Share & sync cloud export hub |
+| `/v1/` | `feature-data-export-v1` | One-click CSV download |
+| `/v2/` | `feature-data-export-v2` | Advanced export modal with options |
+
+All versions share the same browser storage, so data entered in one appears in the others. Changes pushed to the `v1` or `v2` branches go live the next time `main` is published, or when the workflow is run manually from the **Actions** tab.
