@@ -11,7 +11,8 @@ import { ClearAllButton, LoadSampleButton } from "./DataActions";
 import { ExpenseList } from "./ExpenseList";
 import { useExpenseModal } from "./ExpenseModalProvider";
 import { FilterBar } from "./FilterBar";
-import { DownloadIcon, FilterIcon, ListIcon, PlusIcon } from "./Icons";
+import { ExportMenu } from "./cloud/ExportMenu";
+import { FilterIcon, ListIcon, PlusIcon } from "./Icons";
 import { Card, EmptyState, ErrorBanner, Skeleton } from "./ui";
 
 const PAGE_SIZE = 25;
@@ -30,6 +31,21 @@ export function ExpensesView() {
     [expenses, deferredFilters, sort],
   );
   const total = sum(filtered);
+  const viewScope = useMemo(() => {
+    const parts = [
+      filters.search && `“${filters.search}”`,
+      filters.categories.length && filters.categories.join(", "),
+      (filters.from || filters.to) && `${filters.from || "start"} → ${filters.to || "today"}`,
+    ].filter(Boolean);
+    return {
+      kind: "custom" as const,
+      from: filters.from,
+      to: filters.to,
+      categories: filters.categories,
+      search: filters.search,
+      label: parts.length ? `Current view: ${parts.join(" · ")}` : "Current view: all expenses",
+    };
+  }, [filters]);
   const isFiltered = filtered.length !== expenses.length;
 
   const updateFilters = (f: ExpenseFilters) => {
@@ -55,10 +71,7 @@ export function ExpensesView() {
           <p className="text-sm text-slate-500">Search, filter, edit and export your expenses.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={exportCSV} disabled={!filtered.length} className="btn-secondary">
-            <DownloadIcon width={16} height={16} />
-            Export CSV
-          </button>
+          <ExportMenu onQuickCSV={exportCSV} disabled={!filtered.length} viewScope={viewScope} />
           <button onClick={openAdd} className="btn-primary">
             <PlusIcon width={16} height={16} />
             Add expense

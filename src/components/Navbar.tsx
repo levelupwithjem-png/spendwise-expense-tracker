@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartIcon, ListIcon, PlusIcon } from "./Icons";
+import { SyncStatus, useSyncLabel } from "./cloud/SyncStatus";
+import { ChartIcon, CloudIcon, ListIcon, PlusIcon } from "./Icons";
 import { useExpenseModal } from "./ExpenseModalProvider";
 
 const LINKS = [
   { href: "/", label: "Dashboard", icon: ChartIcon },
   { href: "/expenses", label: "Expenses", icon: ListIcon },
+  { href: "/exports", label: "Share & sync", icon: CloudIcon },
 ];
+
+/** trailingSlash is on, so paths arrive as "/expenses/". */
+const isActive = (pathname: string, href: string) => pathname.replace(/\/$/, "") === href.replace(/\/$/, "") || (href === "/" && pathname === "/");
 
 export function Navbar() {
   const pathname = usePathname();
@@ -29,7 +34,7 @@ export function Navbar() {
 
           <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
             {LINKS.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href;
+              const active = isActive(pathname, href);
               return (
                 <Link
                   key={href}
@@ -46,10 +51,18 @@ export function Navbar() {
             })}
           </nav>
 
-          <button onClick={openAdd} className="btn-primary hidden sm:inline-flex">
-            <PlusIcon width={16} height={16} />
-            Add expense
-          </button>
+          <div className="flex items-center gap-3">
+            <span className="hidden lg:inline-flex">
+              <SyncStatus />
+            </span>
+            <span className="hidden sm:inline-flex lg:hidden">
+              <SyncStatus compact />
+            </span>
+            <button onClick={openAdd} className="btn-primary hidden sm:inline-flex">
+              <PlusIcon width={16} height={16} />
+              Add expense
+            </button>
+          </div>
         </div>
       </header>
 
@@ -58,9 +71,9 @@ export function Navbar() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
       >
-        <div className="grid grid-cols-3 items-center">
-          {LINKS.slice(0, 1).map(({ href, label, icon: Icon }) => (
-            <MobileLink key={href} href={href} label={label} active={pathname === href} Icon={Icon} />
+        <div className="grid grid-cols-5 items-center">
+          {LINKS.slice(0, 2).map(({ href, label, icon: Icon }) => (
+            <MobileLink key={href} href={href} label={label} active={isActive(pathname, href)} Icon={Icon} />
           ))}
           <div className="flex justify-center">
             <button
@@ -71,12 +84,22 @@ export function Navbar() {
               <PlusIcon width={24} height={24} />
             </button>
           </div>
-          {LINKS.slice(1).map(({ href, label, icon: Icon }) => (
-            <MobileLink key={href} href={href} label={label} active={pathname === href} Icon={Icon} />
-          ))}
+          <MobileLink href="/exports" label="Share" active={isActive(pathname, "/exports")} Icon={CloudIcon} />
+          <MobileSync />
         </div>
       </nav>
     </>
+  );
+}
+
+function MobileSync() {
+  const s = useSyncLabel();
+  const color = { green: "text-emerald-600", blue: "text-sky-600", amber: "text-amber-600", red: "text-red-600", slate: "text-slate-500" }[s.tone];
+  return (
+    <Link href="/exports/#history" className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${color}`}>
+      <s.Icon width={20} height={20} className={s.tone === "blue" ? "animate-spin [animation-duration:2s]" : ""} />
+      {s.short}
+    </Link>
   );
 }
 

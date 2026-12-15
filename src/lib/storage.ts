@@ -38,6 +38,20 @@ export function loadExpenses(): Expense[] {
   }));
 }
 
+/** Keep only well-formed expenses from untrusted input (e.g. an imported backup). */
+export function sanitizeExpenses(items: unknown[]): Expense[] {
+  const now = new Date().toISOString();
+  return items.filter(isExpense).map((e) => ({
+    id: e.id,
+    date: e.date,
+    amount: Math.round(e.amount * 100) / 100,
+    category: e.category,
+    description: e.description.slice(0, 200),
+    createdAt: typeof e.createdAt === "string" ? e.createdAt : now,
+    updatedAt: typeof e.updatedAt === "string" ? e.updatedAt : now,
+  }));
+}
+
 export function saveExpenses(expenses: Expense[]): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
