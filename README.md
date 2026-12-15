@@ -42,3 +42,7 @@ src/
 ```
 
 To change the currency, edit `CURRENCY` and `LOCALE` in `src/lib/format.ts`.
+
+## Deploying to GitHub Pages
+
+The workflow in `.github/workflows/deploy.yml` builds a static export (`STATIC_EXPORT=true`) and publishes it to GitHub Pages on every push to `main`. In the repository settings, Pages must use **GitHub Actions** as its source.
