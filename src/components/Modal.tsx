@@ -9,7 +9,7 @@ interface ModalProps {
   description?: string;
   onClose: () => void;
   children: ReactNode;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
 }
 
 export function Modal({ open, title, description, onClose, children, size = "md" }: ModalProps) {
@@ -63,7 +63,7 @@ export function Modal({ open, title, description, onClose, children, size = "md"
         aria-modal="true"
         aria-labelledby="modal-title"
         className={`relative w-full animate-slide-in rounded-t-2xl bg-white shadow-xl sm:rounded-2xl ${
-          size === "sm" ? "sm:max-w-sm" : "sm:max-w-lg"
+          { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-4xl" }[size]
         } max-h-[92vh] overflow-y-auto`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">

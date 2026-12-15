@@ -2,15 +2,14 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { useExpenses } from "@/hooks/useExpenses";
-import { useToast } from "@/hooks/useToast";
 import { filterExpenses, sortExpenses, sum } from "@/lib/analytics";
-import { downloadCSV } from "@/lib/csv";
-import { formatCurrency, todayISO } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import { EMPTY_FILTERS, type ExpenseFilters, type SortKey } from "@/lib/types";
 import { ClearAllButton, LoadSampleButton } from "./DataActions";
 import { ExpenseList } from "./ExpenseList";
 import { useExpenseModal } from "./ExpenseModalProvider";
 import { FilterBar } from "./FilterBar";
+import { ExportModal } from "./ExportModal";
 import { DownloadIcon, FilterIcon, ListIcon, PlusIcon } from "./Icons";
 import { Card, EmptyState, ErrorBanner, Skeleton } from "./ui";
 
@@ -19,7 +18,7 @@ const PAGE_SIZE = 25;
 export function ExpensesView() {
   const { expenses, status, error, retryLoad } = useExpenses();
   const { openAdd } = useExpenseModal();
-  const { toast } = useToast();
+  const [exportOpen, setExportOpen] = useState(false);
   const [filters, setFilters] = useState<ExpenseFilters>(EMPTY_FILTERS);
   const [sort, setSort] = useState<SortKey>("date-desc");
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -37,16 +36,6 @@ export function ExpensesView() {
     setLimit(PAGE_SIZE);
   };
 
-  const exportCSV = () => {
-    if (!filtered.length) return;
-    try {
-      downloadCSV(filtered, `expenses-${todayISO()}.csv`);
-      toast(`Exported ${filtered.length} expense${filtered.length === 1 ? "" : "s"} to CSV`);
-    } catch {
-      toast("Export failed. Please try again.", { kind: "error" });
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -55,9 +44,9 @@ export function ExpensesView() {
           <p className="text-sm text-slate-500">Search, filter, edit and export your expenses.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={exportCSV} disabled={!filtered.length} className="btn-secondary">
+          <button onClick={() => setExportOpen(true)} disabled={!expenses.length} className="btn-secondary">
             <DownloadIcon width={16} height={16} />
-            Export CSV
+            Export…
           </button>
           <button onClick={openAdd} className="btn-primary">
             <PlusIcon width={16} height={16} />
@@ -135,6 +124,7 @@ export function ExpensesView() {
           )}
         </>
       )}
+      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} expenses={expenses} initialFilters={filters} initialSort={sort} />
     </div>
   );
 }
