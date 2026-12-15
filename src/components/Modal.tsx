@@ -9,22 +9,31 @@ interface ModalProps {
   description?: string;
   onClose: () => void;
   children: ReactNode;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg" | "xl";
 }
+
+/** Open dialogs, innermost last, so only the top one reacts to Escape/Tab. */
+const modalStack: object[] = [];
 
 export function Modal({ open, title, description, onClose, children, size = "md" }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
+    const token = {};
+    modalStack.push(token);
+    const isTop = () => modalStack[modalStack.length - 1] === token;
     previousFocus.current = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const first = panel?.querySelector<HTMLElement>("input, select, textarea, button:not([data-close])");
     first?.focus();
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (!isTop()) return;
+      if (e.key === "Escape") onCloseRef.current();
       if (e.key === "Tab" && panel) {
         const nodes = panel.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -46,11 +55,12 @@ export function Modal({ open, title, description, onClose, children, size = "md"
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      modalStack.splice(modalStack.indexOf(token), 1);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
       previousFocus.current?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -63,7 +73,7 @@ export function Modal({ open, title, description, onClose, children, size = "md"
         aria-modal="true"
         aria-labelledby="modal-title"
         className={`relative w-full animate-slide-in rounded-t-2xl bg-white shadow-xl sm:rounded-2xl ${
-          size === "sm" ? "sm:max-w-sm" : "sm:max-w-lg"
+          { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-4xl" }[size]
         } max-h-[92vh] overflow-y-auto`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
